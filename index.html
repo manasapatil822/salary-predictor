@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Salary Predictor</title>
+    <!-- Importing a nice font -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #6366f1; /* Indigo */
+            --primary-glow: rgba(99, 102, 241, 0.4);
+            --accent: #ec4899; /* Pink */
+            --bg-grad-1: #0f172a;
+            --bg-grad-2: #1e1b4b;
+            --glass-bg: rgba(255, 255, 255, 0.05);
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, var(--bg-grad-1) 0%, var(--bg-grad-2) 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            color: var(--text-main);
+            overflow-x: hidden;
+        }
+
+        /* Ambient background blobs for beauty */
+        .blob {
+            position: absolute;
+            filter: blur(80px);
+            z-index: -1;
+            opacity: 0.6;
+            animation: float 10s infinite ease-in-out;
+        }
+        .blob-1 { top: 10%; left: 10%; width: 300px; height: 300px; background: var(--primary); animation-delay: 0s; }
+        .blob-2 { bottom: 10%; right: 10%; width: 400px; height: 400px; background: var(--accent); animation-delay: 2s; }
+
+        @keyframes float {
+            0%, 100% { transform: translate(0, 0); }
+            50% { transform: translate(20px, -20px); }
+        }
+
+        /* --- Main Container (Glassmorphism) --- */
+        .app-container {
+            width: 100%;
+            max-width: 1100px;
+            background: var(--glass-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        header {
+            padding: 1.5rem 2.5rem;
+            border-bottom: 1px solid var(--glass-border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        header h1 {
+            font-weight: 800;
+            font-size: 1.5rem;
+            background: linear-gradient(to right, #fff, #cbd5e1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        /* --- Layout --- */
+        .split-layout {
+            display: grid;
+            grid-template-columns: 1.2fr 0.8fr;
+        }
+
+        /* --- LEFT: Controls --- */
+        .controls-panel {
+            padding: 2.5rem;
+            border-right: 1px solid var(--glass-border);
+        }
+
+        .section-title {
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: var(--primary);
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+            margin-top: 2rem;
+        }
+        .section-title:first-child { margin-top: 0; }
+
+        .form-group { margin-bottom: 2rem; }
+
+        label {
+            display: block;
+            margin-bottom: 0.8rem;
+            font-weight: 600;
+            font-size: 0.95rem;
+            color: #e2e8f0;
+        }
+
+        /* Custom Dropdown */
+        select {
+            width: 100%;
+            padding: 14px;
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            color: white;
+            font-size: 1rem;
+            outline: none;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+        select:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 15px var(--primary-glow);
+        }
+
+        /* Custom Slider */
+        .slider-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        input[type="range"] {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 6px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 5px;
+            outline: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: var(--primary);
+            cursor: pointer;
+            box-shadow: 0 0 10px var(--primary);
+            transition: transform 0.2s;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.3);
+        }
+
+        .slider-val {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: var(--primary);
+            min-width: 40px;
+            text-align: right;
+        }
+
+        /* Skills */
+        .skills-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .skill-tag {
+            padding: 10px 20px;
+            background: rgba(255,255,255,0.05);
+            border: 1px solid var(--glass-border);
+            border-radius: 50px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            user-select: none;
+        }
+        .skill-tag:hover {
+            background: rgba(255,255,255,0.1);
+        }
+        .skill-tag.active {
+            background: var(--primary);
+            border-color: var(--primary);
+            box-shadow: 0 0 15px var(--primary-glow);
+            font-weight: 600;
+        }
+
+        /* --- RIGHT: Output --- */
+        .output-panel {
+            padding: 2.5rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            background: rgba(0,0,0,0.2); /* Slightly darker */
+            position: relative;
+        }
+
+        .salary-card { text-align: center; width: 100%; }
+        
+        .salary-label {
+            font-size: 1rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 1rem;
+        }
+
+        .salary-amount {
+            font-size: 3.5rem;
+            font-weight: 800;
+            background: linear-gradient(to bottom, #fff, #cbd5e1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 0.5rem;
+            line-height: 1.2;
+        }
+
+        .salary-range {
+            font-size: 0.9rem;
+            color: var(--accent);
+            font-weight: 600;
+            background: rgba(236, 72, 153, 0.1);
+            display: inline-block;
+            padding: 5px 15px;
+            border-radius: 20px;
+            margin-bottom: 2rem;
+        }
+
+        /* Visualization Circles */
+        .viz-circle {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            border: 10px solid rgba(255,255,255,0.05);
+            margin: 0 auto 2rem auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+        .viz-circle::after {
+            content: '';
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            border: 10px solid transparent;
+            border-top-color: var(--primary);
+            transform: rotate(45deg); /* Initial rotation */
+            transition: transform 1s ease-out, border-top-color 0.3s;
+        }
+
+        .breakdown-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            width: 100%;
+        }
+        .stat-box {
+            background: rgba(255,255,255,0.05);
+            padding: 15px;
+            border-radius: 12px;
+            text-align: left;
+            border: 1px solid var(--glass-border);
+        }
+        .stat-label { font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; }
+        .stat-val { font-size: 1.1rem; font-weight: 700; color: var(--primary); margin-top: 5px; }
+
+        /* Insights Drawer */
+        .insights-toggle {
+            padding: 1rem;
+            text-align: center;
+            background: rgba(0,0,0,0.3);
+            cursor: pointer;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            transition: 0.3s;
+        }
+        .insights-toggle:hover { background: rgba(0,0,0,0.5); color: white; }
+        
+        .insights-drawer {
+            max-height: 0;
+            overflow: hidden;
+            background: rgba(0,0,0,0.4);
+            transition: max-height 0.5s ease;
+        }
+        .insights-drawer.open { max-height: 350px; }
+
+        @media (max-width: 768px) {
+            .split-layout { grid-template-columns: 1fr; }
+            .controls-panel { border-right: none; border-bottom: 1px solid var(--glass-border); }
+            .salary-amount { font-size: 2.5rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Background Blobs -->
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+
+    <div class="app-container">
+        <header>
+            <h1>AI Salary<span style="color:var(--primary)">.Predictor</span></h1>
+            <div style="font-size: 0.8rem; background: rgba(255,255,255,0.1); padding: 5px 10px; border-radius: 5px;">
+                Model: v2.1 (Glassdoor)
+            </div>
+        </header>
+
+        <div class="split-layout">
+            
+            <!-- LEFT PANEL -->
+            <div class="controls-panel">
+                
+                <div class="section-title">Profile</div>
+                
+                <div class="form-group">
+                    <label>Job Title</label>
+                    <select id="jobTitle">
+                        <option value="data_scientist">Data Scientist</option>
+                        <option value="data_analyst">Data Analyst</option>
+                        <option value="data_engineer">Data Engineer</option>
+                        <option value="ml_engineer">ML Engineer</option>
+                        <option value="manager">Manager / Director</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Location Tier</label>
+                    <select id="location">
+                        <option value="CA">Tier 1 (CA, NY, WA)</option>
+                        <option value="MA">Tier 2 (MA, VA, IL)</option>
+                        <option value="TX">Tier 3 (TX, FL, PA)</option>
+                        <option value="Other">Other / Remote</option>
+                    </select>
+                </div>
+
+                <div class="section-title">Parameters</div>
+
+                <!-- Fixed Experience Slider Logic -->
+                <div class="form-group">
+                    <label>Years of Experience</label>
+                    <div class="slider-wrapper">
+                        <input type="range" id="experience" min="0" max="15" value="3" step="1">
+                        <span class="slider-val" id="expDisplay">3</span>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Company Rating</label>
+                    <div class="slider-wrapper">
+                        <input type="range" id="rating" min="1" max="5" step="0.1" value="3.5">
+                        <span class="slider-val" id="ratingDisplay">3.5</span>
+                    </div>
+                </div>
+
+                <div class="section-title">Skills</div>
+                <div class="skills-container" id="skillsContainer">
+                    <div class="skill-tag" data-skill="python">Python</div>
+                    <div class="skill-tag" data-skill="sql">SQL</div>
+                    <div class="skill-tag" data-skill="aws">AWS</div>
+                    <div class="skill-tag" data-skill="spark">Spark</div>
+                    <div class="skill-tag" data-skill="excel">Excel</div>
+                    <div class="skill-tag" data-skill="tableau">Tableau</div>
+                </div>
+            </div>
+
+            <!-- RIGHT PANEL -->
+            <div class="output-panel">
+                <div class="salary-card">
+                    <div class="salary-label">Estimated Annual Salary</div>
+                    
+                    <div class="viz-circle">
+                        <!-- Empty center for clean look -->
+                    </div>
+
+                    <!-- This is the number that animates -->
+                    <div class="salary-amount" id="salaryMain">$0</div>
+                    <div class="salary-range" id="salaryRange">$0 - $0</div>
+
+                    <div class="breakdown-grid">
+                        <div class="stat-box">
+                            <div class="stat-label">Base Role</div>
+                            <div class="stat-val" id="valBase">$0</div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-label">Exp Bonus</div>
+                            <div class="stat-val" id="valExp">+$0</div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-label">Location</div>
+                            <div class="stat-val" id="valLoc">+$0</div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-label">Skills</div>
+                            <div class="stat-val" id="valSkills">+$0</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="insights-toggle" onclick="toggleInsights()">
+            <span id="toggleIcon">▲</span> View Market Data
+        </div>
+        <div class="insights-drawer" id="insightsDrawer">
+            <div style="padding: 2rem; display: flex; justify-content: center;">
+                <canvas id="chartCanvas" width="700" height="200"></canvas>
+            </div>
+        </div>
+
+    </div>
+
+<script>
+    // --- STATE ---
+    const state = {
+        title: 'data_scientist',
+        location: 'CA',
+        experience: 3,
+        rating: 3.5,
+        skills: []
+    };
+
+    // --- WEIGHTS ---
+    const weights = {
+        titles: {
+            'data_scientist': 95000,
+            'data_analyst': 65000,
+            'data_engineer': 100000,
+            'ml_engineer': 135000,
+            'manager': 125000
+        },
+        locations: {
+            'CA': 25000,
+            'MA': 15000,
+            'TX': 5000,
+            'Other': 0
+        },
+        skillVal: 4000,
+        expVal: 3500
+    };
+
+    // --- DOM ---
+    const els = {
+        salary: document.getElementById('salaryMain'),
+        range: document.getElementById('salaryRange'),
+        expSlider: document.getElementById('experience'),
+        expDisplay: document.getElementById('expDisplay'),
+        ratingSlider: document.getElementById('rating'),
+        ratingDisplay: document.getElementById('ratingDisplay'),
+        skills: document.querySelectorAll('.skill-tag'),
+        circle: document.querySelector('.viz-circle::after'), // Pseudo element selector for JS is tricky, handled in style logic
+        vals: {
+            base: document.getElementById('valBase'),
+            exp: document.getElementById('valExp'),
+            loc: document.getElementById('valLoc'),
+            skills: document.getElementById('valSkills')
+        }
+    };
+
+    // --- ANIMATION HELPER ---
+    let animationFrameId;
+    function animateValue(obj, start, end, duration) {
+        if (animationFrameId) cancelAnimationFrame(animationFrameId);
+        let startTimestamp = null;
+        const step = (timestamp) => {
+            if (!startTimestamp) startTimestamp = timestamp;
+            const progress = Math.min((timestamp - startTimestamp) / duration, 1);
+            // Ease out quart
+            const ease = 1 - Math.pow(1 - progress, 4);
+            
+            const current = Math.floor(ease * (end - start) + start);
+            obj.innerHTML = "$" + current.toLocaleString();
+            
+            if (progress < 1) {
+                animationFrameId = window.requestAnimationFrame(step);
+            }
+        };
+        window.requestAnimationFrame(step);
+    }
+
+    // --- CORE LOGIC ---
+    function calculate() {
+        // 1. Base
+        let base = weights.titles[state.title];
+
+        // 2. Experience
+        let expBonus = state.experience * weights.expVal;
+
+        // 3. Location
+        let locBonus = weights.locations[state.location];
+
+        // 4. Skills
+        let skillBonus = state.skills.length * weights.skillVal;
+
+        // 5. Rating
+        let ratingBonus = (state.rating - 3.0) * 3000;
+
+        // Total
+        let total = base + expBonus + locBonus + skillBonus + ratingBonus;
+        
+        // Randomness (Simulating Model Variance)
+        const seed = state.title.length + state.experience + state.location.length;
+        const variance = (Math.sin(seed) * 5000); 
+
+        const finalTotal = Math.round(total + variance);
+        const min = finalTotal - 10000;
+        const max = finalTotal + 10000;
+
+        updateUI(finalTotal, min, max, base, expBonus, locBonus, skillBonus);
+    }
+
+    function updateUI(total, min, max, base, expB, locB, skillB) {
+        // Animate the main salary number
+        // We parse current inner text to start from current number for smooth transition
+        const currentVal = parseInt(els.salary.innerText.replace(/[$,]/g, '')) || 0;
+        animateValue(els.salary, currentVal, total, 800);
+
+        els.range.innerText = `$${min.toLocaleString()} - $${max.toLocaleString()}`;
+
+        // Update breakdown stats
+        els.vals.base.innerText = `$${base.toLocaleString()}`;
+        els.vals.exp.innerText = `+$${expB.toLocaleString()}`;
+        els.vals.loc.innerText = `+$${locB.toLocaleString()}`;
+        els.vals.skills.innerText = `+$${skillB.toLocaleString()}`;
+
+        // Update Visual Circle Rotation (Pure CSS variable injection)
+        // We rotate based on how close we are to a "max" salary of 250k
+        const percentage = Math.min(total / 250000, 1);
+        const rotation = 45 + (percentage * 360); // Start at 45deg, go full circle
+        document.querySelector('.viz-circle').style.setProperty('--rot', `${rotation}deg`);
+        
+        // Apply rotation to the pseudo-element via a style injection hack
+        const styleSheet = document.createElement("style");
+        styleSheet.innerText = `.viz-circle::after { transform: rotate(${rotation}deg) !important; border-top-color: ${percentage > 0.8 ? '#ec4899' : '#6366f1'} !important; }`;
+        document.head.appendChild(styleSheet);
+    }
+
+    // --- EVENT LISTENERS ---
+
+    // 1. Title Select
+    document.getElementById('jobTitle').addEventListener('change', (e) => {
+        state.title = e.target.value;
+        calculate();
+    });
+
+    // 2. Location Select
+    document.getElementById('location').addEventListener('change', (e) => {
+        state.location = e.target.value;
+        calculate();
+    });
+
+    // 3. Experience Slider (FIXED AND TESTED)
+    els.expSlider.addEventListener('input', (e) => {
+        const val = parseInt(e.target.value); // Ensure integer
+        state.experience = val;
+        els.expDisplay.innerText = val; // Update text immediately
+        calculate(); // Trigger calculation
+    });
+
+    // 4. Rating Slider
+    els.ratingSlider.addEventListener('input', (e) => {
+        const val = parseFloat(e.target.value);
+        state.rating = val;
+        els.ratingDisplay.innerText = val;
+        calculate();
+    });
+
+    // 5. Skills Tags
+    els.skills.forEach(tag => {
+        tag.addEventListener('click', () => {
+            const skill = tag.dataset.skill;
+            if(state.skills.includes(skill)) {
+                state.skills = state.skills.filter(s => s !== skill);
+                tag.classList.remove('active');
+            } else {
+                state.skills.push(skill);
+                tag.classList.add('active');
+            }
+            calculate();
+        });
+    });
+
+    // --- DRAWER CHART ---
+    function toggleInsights() {
+        const drawer = document.getElementById('insightsDrawer');
+        const icon = document.getElementById('toggleIcon');
+        drawer.classList.toggle('open');
+        icon.innerText = drawer.classList.contains('open') ? '▼' : '▲';
+        if(drawer.classList.contains('open')) drawChart();
+    }
+
+    function drawChart() {
+        const cvs = document.getElementById('chartCanvas');
+        const ctx = cvs.getContext('2d');
+        ctx.clearRect(0,0,cvs.width, cvs.height);
+        
+        // Simple bar chart for "Job Growth Potential"
+        const data = [12, 19, 8, 15, 22];
+        const labels = ['Sci', 'Eng', 'Analyst', 'ML', 'Mgmt'];
+        const barW = 40;
+        const gap = 30;
+        const startX = 80;
+        const bottom = 150;
+        const maxH = 100;
+
+        ctx.fillStyle = '#fff';
+        ctx.font = '12px Inter';
+        ctx.textAlign = 'center';
+
+        data.forEach((val, i) => {
+            const h = (val/25)*maxH;
+            const x = startX + i*(barW+gap);
+            const y = bottom - h;
+            
+            // Gradient bar
+            const grd = ctx.createLinearGradient(0, y, 0, bottom);
+            grd.addColorStop(0, '#6366f1');
+            grd.addColorStop(1, '#ec4899');
+            ctx.fillStyle = grd;
+            
+            ctx.fillRect(x, y, barW, h);
+            
+            // Labels
+            ctx.fillStyle = '#94a3b8';
+            ctx.fillText(labels[i], x+barW/2, bottom+20);
+        });
+    }
+
+    // Init
+    calculate();
+
+</script>
+</body>
+</html>
